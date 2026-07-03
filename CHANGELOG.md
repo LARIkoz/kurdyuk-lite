@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `reference/grill-me.md` — optional, opt-in **pre-gate convergence** technique (primary slot: before the Charter gate; optional before the Brief gate). A one-question-at-a-time, depth-first interview that resolves open decision branches before a gate — the convergent counterpart to the discovery toolkit's divergent Phase-1 aids. Rewritten from `mattpocock/skills`; not copied into target projects by `init`; contract and hash unchanged. Indexed in `reference/examples.md`.
+
 ## [3.3.1] - 2026-06-20
 
 Tooling and a translation fix.

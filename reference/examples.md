@@ -22,3 +22,10 @@ copied into target projects by `init` — use it only when your project sits beh
 Opt-in scaffolds for **Phase 1** — Jobs-to-be-Done & the job hierarchy, jobs-based segmentation, critical
 sequence, Four Forces, the Riskiest Assumption Test, and a laddering interview. Each method named at its
 source. Rewritten in our own words; not copied into target projects by `init`.
+
+### `reference/grill-me.md` — optional pre-gate convergence (not a charter)
+
+Opt-in interview technique for tightening a **gate** before you ask for the "OK" — primary slot: before the
+Charter gate. One question at a time, depth-first, recommend-then-ask, code-before-question. The convergent
+counterpart to the discovery toolkit's divergent Phase-1 aids. Rewritten from `mattpocock/skills`; not copied
+into target projects by `init`.
