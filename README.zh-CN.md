@@ -6,6 +6,8 @@
 
 ```
 Brainstorm+Research+Brief → Charter → Spec → Plan → Implement → Final Review
+                                           ↑
+                       acceptance tests · PR CI · delivery (CD) target
 ```
 
 [![CI](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml/badge.svg)](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![Version](https://img.shields.io/github/v/tag/LARIkoz/kurdyuk-lite?label=version&color=blue)](CHANGELOG.md) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md) [![Agents: Claude · Codex · Gemini](https://img.shields.io/badge/agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-8A63D2.svg)](#works-with-any-agent)
@@ -29,7 +31,15 @@ _Markdown 合约 · 本地 CLI_
 5. **实现。** 代理实现记录、求和和显示，并在 `todo.md` 中为完成的任务附上验证结果。求和测试通过后，仍需单独验证重启的场景。
 6. **最终评审。** 评审者在完成的版本上重走已批准的场景。如果点击后显示750毫升，重新打开却变回500毫升，就在 `final-review.md` 中记录差异，供负责人决定返工。
 
-在负责人批准之前，由独立的子代理或模型审查研究、简报、章程、规格、计划和最终评审。合并前，PR 当前提交的 CI 必须通过。如果交付属于工作范围，还需明确发布目标、触发条件和发布后的验证方法。
+## 测试、CI 与交付（CI/CD）
+
+这一步位于已批准的规格与计划之间，属于第 4 阶段，不是单独的阶段。
+
+1. **测试。** “spec OK” 之后，代理立即根据验收标准编写测试，并在原始代码上运行。每个测试都应因缺少所需行为而失败。已经满足的标准会记录下来，并保留为回归检查。
+2. **CI。** 对于 GitHub 项目，新测试接入现有的 PR 工作流；如果没有，代理会按项目技术栈创建一个。合并前，PR 当前提交的 CI 必须通过。
+3. **交付（CD）。** 如果交付属于工作范围，计划中要写明发布什么、发布到哪里、由什么触发，以及发布后如何验证。相关证据记录在最终评审中。
+
+在负责人批准之前，由独立的子代理或模型审查研究、简报、章程、规格、计划和最终评审。
 
 每个阶段都会更新 `state.md`（项目的真实状态）并追加到 `gate-log.md`（审批记录）。随时通过读取这两个文件来恢复工作。
 

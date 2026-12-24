@@ -26,7 +26,11 @@ Kurdyuk Lite enforces a strict phase pipeline: every product goes through brains
 ```
 Brainstorm + Research + Brief  →  Charter  →  Spec  →  Plan  →  Implement  →  Final Review
          Phase 1                  Phase 2     Phase 3   Phase 4    Phase 5       Phase 6
+                                                    ↑
+                              Phase 4 entry: tests · PR CI · delivery (CD) target
 ```
+
+**Tests, CI and delivery (CI/CD)** open Phase 4, right after "spec OK": acceptance tests run on the original code, join the pull-request CI, and must be green on the current PR commit before merge. When delivery is in scope, the Plan defines what is published, where, the trigger and the check after release.
 
 Phase details (goal, process, artifact, gate) → see `CLAUDE-contract.md` § Phase Pipeline. Not duplicated here.
 

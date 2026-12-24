@@ -6,6 +6,8 @@ The project owner sets priorities in the Charter and approves the behavior descr
 
 ```
 Brainstorm+Research+Brief → Charter → Spec → Plan → Implement → Final Review
+                                           ↑
+                       acceptance tests · PR CI · delivery (CD) target
 ```
 
 [![CI](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml/badge.svg)](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![Version](https://img.shields.io/github/v/tag/LARIkoz/kurdyuk-lite?label=version&color=blue)](CHANGELOG.md) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md) [![Agents: Claude · Codex · Gemini](https://img.shields.io/badge/agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-8A63D2.svg)](#works-with-any-agent)
@@ -27,7 +29,15 @@ Imagine a water tracker for someone who drinks a glass on the go and wants to se
 5. **Implement.** The agent builds those behaviors and links completed tasks in `todo.md` to their checks. A passing sum test leaves the relaunch check open until it has evidence of its own.
 6. **Final Review.** The reviewer repeats the approved scenario on the finished build. If the screen shows 750 ml after the tap but reverts to 500 ml on launch, the reviewer records the discrepancy in `final-review.md` so the owner can send the change back.
 
-Before owner approval, a separate subagent or model reviews the research, brief, charter, spec, plan and final review. Merge requires green CI for the current PR commit. When delivery is in scope, specify the publishing target, trigger and post-release check.
+## Tests, CI and delivery (CI/CD)
+
+This step sits between the approved Spec and the Plan. It is part of Phase 4, not a phase of its own.
+
+1. **Tests.** Right after "spec OK", the agent writes tests from the acceptance criteria and runs them on the original code. Each must fail because the behavior is missing. A criterion that already passes is recorded and kept as a regression check.
+2. **CI.** For a GitHub project, the new tests join the existing pull-request workflow, or the agent adds one for the project's stack. Merge requires green CI for the current PR commit.
+3. **Delivery (CD).** When delivery is in scope, the Plan names what is published, where, what triggers it and how the result is checked after release. Final Review records the evidence.
+
+Before owner approval, a separate subagent or model reviews the research, brief, charter, spec, plan and final review.
 
 Every phase updates `state.md` (the project's truth) and appends to `gate-log.md` (the approval trail). Resume any time by reading those two files.
 

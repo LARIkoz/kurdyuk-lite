@@ -14,6 +14,7 @@ First published 3.4 version; 3.4.0 and 3.4.1 below were not released separately.
 
 - Final Review in the contract now asks for the tested revision, its passing CI run and, when delivery is in scope, delivery and post-release evidence. The template already had the section.
 - The contract section between Spec and Plan is named after what it covers: test baseline, CI and delivery.
+- README (all four languages) and `concept.md` show the tests, CI and delivery step on the pipeline scheme and in a section of its own.
 - After an upgrade the installer and `BOOTSTRAP.md` point to the active run instead of Phase 1.
 - CI uses `actions/checkout@v7`; v4 targets the deprecated Node.js 20.
 

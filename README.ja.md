@@ -6,6 +6,8 @@
 
 ```
 Brainstorm+Research+Brief → Charter → Spec → Plan → Implement → Final Review
+                                           ↑
+                       acceptance tests · PR CI · delivery (CD) target
 ```
 
 [![CI](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml/badge.svg)](https://github.com/LARIkoz/kurdyuk-lite/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE) [![Version](https://img.shields.io/github/v/tag/LARIkoz/kurdyuk-lite?label=version&color=blue)](CHANGELOG.md) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md) [![Agents: Claude · Codex · Gemini](https://img.shields.io/badge/agents-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini-8A63D2.svg)](#works-with-any-agent)
@@ -29,7 +31,15 @@ _Markdownコントラクト · ローカルCLI_
 5. **実装。** 各機能を実装し、`todo.md` の完了項目に検証結果を付けます。集計テストが通っても、再起動後の表示は個別に確認します。
 6. **最終レビュー。** レビュアーが承認済みのシナリオを完成したアプリで試します。追加直後は750 mlでも起動し直すと500 mlに戻る場合、`final-review.md` に記録し、責任者に修正が必要な理由を伝えます。
 
-オーナーが承認する前に、別のサブエージェントまたはモデルが調査、ブリーフ、憲章、仕様、計画、最終レビューを確認します。マージにはPRの最新コミットでCIが成功することが必要です。リリースが対象なら、公開先、トリガー、リリース後の確認方法も定めます。
+## テスト、CI、デリバリー（CI/CD）
+
+このステップは、承認済みの仕様と計画の間にあります。独立したフェーズではなく、フェーズ4の一部です。
+
+1. **テスト。** 「spec OK」の直後に、エージェントが受け入れ基準からテストを書き、元のコードで実行します。各テストは、必要な動作がまだないことを理由に失敗しなければなりません。すでに満たされている基準は記録し、回帰テストとして残します。
+2. **CI。** GitHubプロジェクトでは、新しいテストを既存のPRワークフローに組み込みます。なければ、プロジェクトのスタックに合わせて作成します。マージにはPRの最新コミットでCIが成功することが必要です。
+3. **デリバリー（CD）。** リリースが対象なら、何を、どこに、どのトリガーで公開し、リリース後にどう確認するかを計画に記します。その証拠は最終レビューに記録します。
+
+オーナーが承認する前に、別のサブエージェントまたはモデルが調査、ブリーフ、憲章、仕様、計画、最終レビューを確認します。
 
 すべてのフェーズが`state.md`（プロジェクトの真実）を更新し、`gate-log.md`（承認の記録）に追記する。この2ファイルを読めばいつでも再開できる。
 
