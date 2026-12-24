@@ -14,10 +14,12 @@ First published 3.4 version; 3.4.0 and 3.4.1 below were not released separately.
 
 - Final Review in the contract now asks for the tested revision, its passing CI run and, when delivery is in scope, delivery and post-release evidence. The template already had the section.
 - The contract section between Spec and Plan is named after what it covers: test baseline, CI and delivery.
+- After an upgrade the installer and `BOOTSTRAP.md` point to the active run instead of Phase 1.
 - CI uses `actions/checkout@v7`; v4 targets the deprecated Node.js 20.
 
 ### Fixed
 
+- `init` no longer merges its first `.gitignore` rule into a user's last line without a final newline, no longer replaces a symlinked instructions file (e.g. `AGENTS.md` → `CLAUDE.md`) with a copy, and stops when user text shares a line with a contract marker.
 - `SECURITY.md` said there are no network calls; `kurdyuk-install` clones or updates this repository.
 - `concept.md`, `CONTRIBUTING.md`, the issue template and the pull request template described the Claude-only, pre-3.4 state.
 
@@ -39,6 +41,7 @@ First published 3.4 version; 3.4.0 and 3.4.1 below were not released separately.
 ### Changed
 
 - Reinitialization retains previously managed agents. Installation checks detect missing templates and onboarding files. The run checker ignores Markdown code examples and flags an unreconciled legacy decision table.
+- In newly initialized projects Git sees the decision documents of a run (research, brief, charter, spec, plan, final review); state, gate log and todo stay ignored. Projects that already ignore `.kurdyuk-lite/runs/` keep that rule.
 - `kurdyuk-lite check` exits nonzero when the installation differs from the framework, and `kurdyuk-install` stops when it cannot update its clone.
 
 ## [3.3.1] - 2026-06-20

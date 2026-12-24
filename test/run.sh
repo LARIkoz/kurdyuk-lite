@@ -123,6 +123,30 @@ fi
 if bash "$SCRIPT_DIR/install-edge.sh" "$t/bootstrap-case"; then ok "offline bootstrap and update"; else bad "bootstrap integration"; fi
 rm -rf "$t"
 
+# 8. User files keep their meaning: last .gitignore rule and agent-file symlinks.
+t="$(mktmp)"
+printf '.kurdyuk-lite/runs/\nnode_modules' > "$t/.gitignore"
+printf 'User rule\n' > "$t/CLAUDE.md"
+ln -s CLAUDE.md "$t/AGENTS.md"
+"$KL" init "$t" --agent all >/dev/null
+"$KL" init "$t" >/dev/null
+if grep -qx 'node_modules' "$t/.gitignore"; then ok "unterminated .gitignore rule survives"; else bad "last .gitignore rule merged"; fi
+if [ -L "$t/AGENTS.md" ] && [ "$(grep -c 'KURDYUK-LITE-START' "$t/CLAUDE.md")" = 1 ] &&
+   grep -qx 'User rule' "$t/CLAUDE.md" && "$KL" check "$t" >/dev/null; then
+  ok "symlinked agent file stays a link"
+else
+  bad "symlinked agent file replaced or damaged"
+fi
+printf 'text on the marker line\n' > "$t/tail"
+{ sed '$d' "$t/CLAUDE.md"; printf '%s ' '<!-- KURDYUK-LITE-END -->'; cat "$t/tail"; } > "$t/GEMINI.md"
+cp "$t/GEMINI.md" "$t/before"
+if "$KL" init "$t" --agent gemini >/dev/null 2>&1 || ! cmp -s "$t/GEMINI.md" "$t/before"; then
+  bad "text on a marker line lost"
+else
+  ok "text on a marker line stops init before mutation"
+fi
+rm -rf "$t"
+
 if bash "$SCRIPT_DIR/run-check.sh"; then ok "run consistency regressions"; else bad "run consistency suite"; fi
 
 echo ""

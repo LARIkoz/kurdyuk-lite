@@ -61,7 +61,7 @@ fi
 echo "[3/3] Verifying..."
 if "$INSTALL_DIR/bin/kurdyuk-lite" check "$TARGET_DIR"; then
   echo "HEALTH: UP TO DATE — Kurdyuk Lite is installed and verified."
-  echo "Next: open your agent in '$TARGET_DIR' and start Phase 1 (Research and Brief)."
+  echo "Next: open your agent in '$TARGET_DIR'. New work starts at Phase 1 (Research and Brief); an active run resumes from its state.md."
 else
   echo "HEALTH: verification failed (see check output above)." >&2
   exit 1

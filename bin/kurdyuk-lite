@@ -82,7 +82,13 @@ ${MARKER_END}"
     fi
     echo "$block_content" >> "$tmpfile"
     tail -n "+$((end_line + 1))" "$target_claude" >> "$tmpfile"
-    mv "$tmpfile" "$target_claude"
+    if [ -L "$target_claude" ]; then
+      # Write through a link (e.g. AGENTS.md -> CLAUDE.md) instead of replacing it with a copy.
+      cat "$tmpfile" > "$target_claude"
+      rm -f "$tmpfile"
+    else
+      mv "$tmpfile" "$target_claude"
+    fi
     echo "  Updated framework block in ${target_claude##*/}"
   else
     # Append block at end
@@ -179,6 +185,11 @@ cmd_init() {
       echo "ERROR: malformed Kurdyuk Lite markers in $path" >&2
       return 1
     fi
+    # Marker lines are replaced whole, so text sharing one would be lost.
+    if grep -Eq '[^[:space:]].*<!-- KURDYUK-LITE-(START|END)|<!-- KURDYUK-LITE-(START [^>]*|END )-->.*[^[:space:]]' "$path"; then
+      echo "ERROR: move your text off the Kurdyuk Lite marker lines in $path" >&2
+      return 1
+    fi
   done
   for doc in state gate-log research brief charter spec plan todo final-review; do
     if [ ! -s "$SOURCE_DIR/templates/$doc.md" ]; then
@@ -225,6 +236,8 @@ cmd_init() {
   if [ ! -f "$gitignore" ]; then
     touch "$gitignore"
   fi
+  # Without a final newline the first appended rule would merge into the user's last one.
+  if [ -s "$gitignore" ] && [ -n "$(tail -c 1 "$gitignore")" ]; then echo >> "$gitignore"; fi
   if grep -qxF ".kurdyuk-lite/runs/" "$gitignore"; then
     echo "  Keeping existing private runs. To share a reviewed document, explicitly git add -f -- its exact path."
   elif ! grep -qxF "/.kurdyuk-lite/runs/*/*" "$gitignore"; then
@@ -234,6 +247,7 @@ cmd_init() {
     for doc in research brief charter spec plan final-review; do
       printf '!/.kurdyuk-lite/runs/*/%s.md\n' "$doc" >> "$gitignore"
     done
+    echo "  Note: decision documents in runs/ are visible to Git. To keep them private, ignore .kurdyuk-lite/runs/ instead."
   fi
   grep -qxF ".kurdyuk-lite/*.bak.*" "$gitignore" || echo ".kurdyuk-lite/*.bak.*" >> "$gitignore"
   echo "  Updated .gitignore"

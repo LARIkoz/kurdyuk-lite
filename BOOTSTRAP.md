@@ -70,6 +70,6 @@ On a clean `UP TO DATE`, tell the user:
 
 > Kurdyuk Lite installed — contract written to `<the agent file>`, health: UP TO DATE. What are we building?
 
-Then read the contract block now in your instructions file and start **Phase 1 (Brainstorm + Research + Brief)**. The pipeline is strict — `Brief → Charter → Spec → Plan → Implement → Final Review`, each phase gated by an explicit user "OK". The Charter (Phase 2) is the product's constitution; every later decision is checked against it. Do not skip ahead.
+Then read the contract block now in your instructions file and start **Phase 1 (Brainstorm + Research + Brief)**. If the project already has an active run, resume it from its `state.md` instead. The pipeline is strict — `Brief → Charter → Spec → Plan → Implement → Final Review`, each phase gated by an explicit user "OK". The Charter (Phase 2) is the product's constitution; every later decision is checked against it. Do not skip ahead.
 
 One agent owns the run. Use a fresh subagent or authorized external reviewer for the decision documents before owner approval.
