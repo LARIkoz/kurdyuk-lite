@@ -25,7 +25,7 @@ After editing `CLAUDE-contract.md`, bump `VERSION` (the contract is hash-anchore
 There is no build step. Run the installer test suite — the same one CI runs on every push:
 
 ```bash
-bash test/run.sh     # init/check across all --agent targets, idempotency, drift, self-init guard
+bash test/run.sh     # installer, upgrade, offline bootstrap and check-run suites
 ```
 
 It must end with `RESULT: N passed, 0 failed`. CI (`.github/workflows/test.yml`) runs it on Linux and macOS for
@@ -40,7 +40,7 @@ To add or update one: translate the **whole** README, keep every code block, com
 ## Maintainer notes
 
 - **Version badge** reads the latest Git tag (`github/v/tag`) — cut a `vX.Y.Z` tag on release and the README badge updates itself; no manual edit.
-- **The phase-pipeline string** ("Brainstorm+Research+Brief → … → Final Review") is restated for humans in `README.md` (and its translations `README.ru.md` / `README.ja.md` / `README.zh-CN.md`), `BOOTSTRAP.md`, `concept.md`, `.kurdyuk-lite/STARTER-PROMPT.md`, and `templates/state.md`. `CLAUDE-contract.md` is the source of truth; if the phases ever change, update those restatements too.
+- **The phase-pipeline string** ("Brainstorm+Research+Brief → … → Final Review") is restated for humans in `README.md` (and its translations `README.ru.md` / `README.ja.md` / `README.zh-CN.md`), `BOOTSTRAP.md`, `concept.md`, and `.kurdyuk-lite/STARTER-PROMPT.md`. `CLAUDE-contract.md` is the source of truth; if the phases ever change, update those restatements too.
 
 ## Pull requests
 

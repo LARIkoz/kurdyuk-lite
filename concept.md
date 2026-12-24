@@ -2,7 +2,7 @@
 
 ## What is Kurdyuk Lite
 
-A lightweight product development framework for Claude Code. Designed for projects with 3-7 tasks that fit in a single context window (no subagent-per-task orchestration).
+A lightweight product development framework for AI coding agents (Claude Code by default). Designed for projects with 3-7 tasks that one implementing agent can carry (no subagent-per-task orchestration).
 
 Kurdyuk Lite enforces a strict phase pipeline: every product goes through brainstorm, charter, spec, plan, implementation, and review — in order, with gates between phases. No skipping.
 
@@ -82,6 +82,6 @@ Lite is deliberately small. When the work gets bigger, here's what "bigger" look
 | ------------- | ---------------------------- | -------------------------------- |
 | Scope         | 3-7 tasks, 1-2 sessions      | 8+ tasks, multi-session          |
 | Key artifact  | Charter                      | Charter + design + validation    |
-| Research      | Evidence in `research.md` | Deep (tech + market + synthesis) |
+| Research      | Evidence in `research.md`    | Deep (tech + market + synthesis) |
 | Design        | Embedded in spec             | Separate phase + validation gate |
-| Orchestration | One implementation context plus independent document reviews | Subagent per task                |
+| Orchestration | One agent, separate reviewer | Subagent per task                |

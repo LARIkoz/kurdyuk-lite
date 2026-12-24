@@ -7,6 +7,6 @@ Briefly: what does this change, and what job does it serve? Link any related iss
 - [ ] One focused change; smallest clean diff.
 - [ ] If it touches `CLAUDE-contract.md`: bumped `VERSION` and added a `CHANGELOG.md` entry.
 - [ ] If it touches a charter doc/template: respects the meta-charter (no heuristics, no HOW, testable, write then cut).
-- [ ] Verified the installer end-to-end: `bin/kurdyuk-lite init` into a throwaway dir, then `check` reports `UP TO DATE`.
+- [ ] `bash test/run.sh` ends with `0 failed`.
 - [ ] `bin/` stays POSIX-portable (macOS + Linux).
 - [ ] No internal/private content; docs stay generic.

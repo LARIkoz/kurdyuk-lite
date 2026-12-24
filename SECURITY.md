@@ -13,6 +13,6 @@ Please report security issues **privately**, not in a public issue.
 
 ## Scope
 
-Kurdyuk Lite is Bash + Markdown with no network calls and no runtime services. The realistic surface is the installer (`bin/kurdyuk-lite`, `bin/kurdyuk-install`): how it writes into a target repo's `CLAUDE.md`/`.gitignore`, handles paths, and runs `git`. Reports about that — or about anything the framework instructs an agent to execute — are in scope.
+Kurdyuk Lite is Bash + Markdown with no runtime services. Only `bin/kurdyuk-install` uses the network: it clones or updates this repository with `git`. The realistic surface is the installer (`bin/kurdyuk-lite`, `bin/kurdyuk-install`): how it writes into a target repo's `CLAUDE.md`/`.gitignore`, handles paths, and runs `git`. Reports about that — or about anything the framework instructs an agent to execute — are in scope.
 
 Out of scope: vulnerabilities in Claude Code itself, in your shell, or in third-party tools you run alongside the framework.

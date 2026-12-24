@@ -23,7 +23,7 @@ What you expected instead.
 - OS: (macOS / Linux + version)
 - Shell: (bash / zsh)
 - Kurdyuk Lite version: (`cat VERSION` or the injected `KURDYUK-LITE-START` marker)
-- Claude Code version (if relevant):
+- Agent and version (Claude Code, Codex, Gemini CLI, …):
 
 **Additional context**
-Logs, the relevant part of your `CLAUDE.md`, or anything else useful.
+Logs, the relevant part of your agent's instructions file, or anything else useful.

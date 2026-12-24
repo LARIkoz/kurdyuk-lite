@@ -17,7 +17,7 @@ rules here — divergence between the two is exactly the bug this layout prevent
 - `charter-for-charter.md` — meta-rules for writing any charter
 - `reference/examples.md` — reference charters to study
 - `templates/` — the phase templates `init` copies into a target project
-- `bin/kurdyuk-lite` — `init` / `check` engine · `bin/kurdyuk-install` — one-command bootstrap
+- `bin/kurdyuk-lite` — `init` / `check` engine · `bin/kurdyuk-run-check` — run-record checker behind `check-run` · `bin/kurdyuk-install` — one-command bootstrap
 - `README.md` — install + usage · `BOOTSTRAP.md` — paste-into-Claude installer · `MIGRATION.md` — v2→v3 upgrade
 
 ## Working in this repo (developing the framework)
