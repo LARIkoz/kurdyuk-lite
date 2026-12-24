@@ -33,9 +33,9 @@
 -
 -
 
-## Research Notes
+## Evidence for decisions
 
-<!-- Key findings. Mark: verified / unverified / conflicting. -->
+<!-- Link each decision-driving conclusion to a finding, e.g. [R1](research.md#r1). Mark assumptions as hypotheses. -->
 
 ## Open Questions
 

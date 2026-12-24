@@ -42,6 +42,8 @@ t="$(mktmp)"
 for f in CLAUDE.md AGENTS.md GEMINI.md; do
   [ -f "$t/$f" ] && ok "all -> $f" || bad "all -> $f missing"
 done
+rm "$t/AGENTS.md"
+if "$KL" check "$t" >/dev/null 2>&1; then bad "missing --agent all target passed"; else ok "missing agent target fails check"; fi
 rm -rf "$t"
 
 # 3. Idempotency: re-running init keeps exactly one marker pair.
@@ -65,6 +67,63 @@ if "$KL" init "$REPO" >/dev/null 2>&1; then
 else
   ok "self-init guard refuses the framework repo"
 fi
+
+# 6. Fresh installations expose named reviews to Git, not session notes.
+t="$(mktmp)"
+git -C "$t" init -q
+"$KL" init "$t" >/dev/null
+d="$t/.kurdyuk-lite/runs/example"
+mkdir -p "$d"
+cp "$t"/.kurdyuk-lite/templates/*.md "$d/"
+if "$KL" check-run "$d" >/dev/null; then
+  ok "fresh installed templates pass check-run"
+else
+  bad "fresh installed templates fail check-run"
+fi
+touch "$d/research.md" "$d/state.md" "$d/private.md"
+if [ -s "$t/.kurdyuk-lite/templates/research.md" ] &&
+   ! git -C "$t" check-ignore -q .kurdyuk-lite/runs/example/research.md &&
+   git -C "$t" check-ignore -q .kurdyuk-lite/runs/example/state.md &&
+   git -C "$t" check-ignore -q .kurdyuk-lite/runs/example/private.md; then
+  ok "new project shares reviewed artifacts and keeps local working files private"
+else
+  bad "new project template or Git visibility"
+fi
+
+# 7. Upgrade keeps historical run contents private and installs the new template.
+printf '.kurdyuk-lite/runs/\n' > "$t/.gitignore"
+rm "$t/.kurdyuk-lite/templates/research.md"
+"$KL" init "$t" >/dev/null
+if git -C "$t" check-ignore -q .kurdyuk-lite/runs/example/research.md &&
+   test -s "$t/.kurdyuk-lite/templates/research.md"; then
+  ok "upgrade preserves ignored runs and restores research template"
+else
+  bad "upgrade visibility or missing template"
+fi
+
+# A malformed partial marker must be rejected before --agent all edits other files.
+cp "$t/CLAUDE.md" "$t/claude-before"
+printf '<!-- KURDYUK-LITE-END -->\n' > "$t/AGENTS.md"
+if "$KL" init "$t" --agent all >/dev/null 2>&1 ||
+   ! cmp -s "$t/CLAUDE.md" "$t/claude-before" || [ -e "$t/GEMINI.md" ]; then
+  bad "partial marker corrupted a multi-agent update"
+else
+  ok "incomplete markers reject a multi-agent update before mutation"
+fi
+if "$KL" check "$t" >/dev/null 2>&1; then bad "broken check returned success"; else ok "broken check exits nonzero"; fi
+
+# A detached checker without the contract cannot verify a target.
+mkdir -p "$t/detached/bin"
+cp "$KL" "$t/detached/bin/"
+if "$t/detached/bin/kurdyuk-lite" check "$t" >/dev/null 2>&1; then
+  bad "missing verifier source passed"
+else
+  ok "missing verifier source exits nonzero"
+fi
+if bash "$SCRIPT_DIR/install-edge.sh" "$t/bootstrap-case"; then ok "offline bootstrap and update"; else bad "bootstrap integration"; fi
+rm -rf "$t"
+
+if bash "$SCRIPT_DIR/run-check.sh"; then ok "run consistency regressions"; else bad "run consistency suite"; fi
 
 echo ""
 echo "RESULT: $PASS passed, $FAIL failed"

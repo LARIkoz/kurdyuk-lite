@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Check the Markdown records consumed when an agent resumes a run.
+set -eu
+
+if [[ $# != 1 || ! -d "$1" ]]; then
+  echo "Usage: kurdyuk-lite check-run <run-directory>" >&2
+  exit 2
+fi
+cd -- "$1"
+if [[ ! -r state.md ]] || ! grep -Eq '^ {0,3}- \*\*Latest gate:\*\*' state.md; then
+  echo "UNVERIFIED: missing structured Latest gate field in state.md (legacy or incomplete run)." >&2
+  exit 2
+fi
+for file in gate-log.md plan.md todo.md; do
+  if [[ ! -f "$file" || ! -r "$file" ]]; then
+    echo "ERROR: required run record missing or unreadable: $file" >&2
+    exit 1
+  fi
+done
+
+# Parse only active Markdown, so examples inside template comments cannot pass gates.
+records=$(awk '
+  function fail(message) { print "ERROR: " message }
+  function trim(text) { sub(/^[[:space:]]+/, "", text); sub(/[[:space:]]+$/, "", text); return text }
+  BEGIN { expected_phase = 1; last_gate = "none" }
+  FNR == 1 { comment = 0; fence = ""; section = "" }
+  {
+    line = $0
+    sub(/\r$/, "", line)
+    # Only a bare delimiter at least as long as its opener closes a fence.
+    # Four leading spaces (or a tab) form indented code in these records.
+    if (!comment && line ~ /^(    | *\t)/) next
+    sub(/^ +/, "", line)
+    if (fence != "") {
+      if (match(line, /^(`+|~+)/) && substr(line, 1, 1) == substr(fence, 1, 1) &&
+          RLENGTH >= length(fence) && substr(line, RLENGTH + 1) ~ /^[[:space:]]*$/) fence = ""
+      next
+    }
+    if (!comment && match(line, /^(````*|~~~~*)/)) {
+      fence = substr(line, 1, RLENGTH)
+      next
+    }
+    if (comment) {
+      if (!index(line, "-->")) next
+      line = substr(line, index(line, "-->") + 3)
+      comment = 0
+    }
+    while (index(line, "<!--")) {
+      start = index(line, "<!--"); rest = substr(line, start + 4)
+      if (!index(rest, "-->")) { comment = 1; line = substr(line, 1, start - 1); break }
+      line = substr(line, 1, start - 1) substr(rest, index(rest, "-->") + 3)
+    }
+    line = trim(line)
+    if (line ~ /^## /) section = line
+  }
+  FILENAME == "state.md" && line ~ /^- \*\*Phase:\*\*/ {
+    value = line; sub(/^- \*\*Phase:\*\*[[:space:]]*/, "", value)
+    split(value, words, /[[:space:]]+/); phase = words[1]; phase_count++
+  }
+  FILENAME == "state.md" && line ~ /^- \*\*Latest gate:\*\*/ {
+    latest = line; sub(/^- \*\*Latest gate:\*\*[[:space:]]*/, "", latest); latest_count++
+  }
+  FILENAME == "gate-log.md" && !gate_count && line ~ /^\|?[[:space:]]*:?-+:?[[:space:]]*\|[[:space:]]*:?-+/ {
+    fail("gate-log.md contains an unstructured decision table before the first gate; reconcile legacy decisions")
+  }
+  FILENAME == "gate-log.md" && line ~ /^## / {
+    if (line !~ /^## G[1-9][0-9]* \| Phase [1-6] \| (OK|REVISE|BLOCKED|NOTE)$/) {
+      fail("unrecognized gate heading at gate-log.md:" FNR); next
+    }
+    split(line, fields, " "); gate_count++
+    if (fields[2] != "G" gate_count) fail("expected consecutive gate G" gate_count " at gate-log.md:" FNR)
+    if (fields[5] != expected_phase) fail("expected phase " expected_phase " at gate-log.md:" FNR)
+    if (finished && fields[7] != "NOTE") fail("only NOTE may follow final approval")
+    last_gate = fields[2]
+    if (fields[7] == "OK") {
+      if (expected_phase < 6) expected_phase++
+      else finished = 1
+    }
+  }
+  FILENAME == "plan.md" && section == "## Tasks" && line ~ /^### / {
+    if (line !~ /^### Task [1-9][0-9]*: .+/) { fail("malformed plan task at plan.md:" FNR); next }
+    id = line; sub(/^### Task /, "", id); sub(/:.*/, "", id)
+    title = line; sub(/^### Task [0-9]+: /, "", title)
+    if (id in planned) fail("duplicate plan task " id)
+    planned[id] = trim(title)
+  }
+  FILENAME == "todo.md" && section == "## Tasks" && line ~ /^- / {
+    if (line !~ /^- \[([xX]| )\] Task [1-9][0-9]*: .+/) { fail("malformed todo item at todo.md:" FNR); next }
+    id = line; sub(/^- \[.\] Task /, "", id); sub(/:.*/, "", id)
+    title = line; sub(/^- \[.\] Task [0-9]+: /, "", title)
+    if (id in tracked) fail("duplicate todo task " id)
+    done[id] = line ~ /^- \[[xX]\]/
+    if (match(title, / \[proof\]\(.+\)$/)) {
+      proof = substr(title, RSTART + 9, RLENGTH - 10)
+      title = substr(title, 1, RSTART - 1)
+      if (proof ~ /^https:\/\/[^[:space:]\/]+(\/[^[:space:]]*)?$/) { }
+      else if (proof ~ /^([[:alpha:]][[:alnum:]+.-]*:|\/|#)/) fail("invalid proof target for task " id)
+      else print "FILE " proof
+    } else if (done[id]) fail("completed task " id " requires a trailing [proof](target)")
+    tracked[id] = trim(title)
+  }
+  END {
+    if (phase_count != 1 || phase !~ /^[1-6]$/ || phase != expected_phase)
+      fail("state phase disagrees with the gate log (expected " expected_phase ")")
+    if (latest_count != 1 || latest != last_gate) fail("Latest gate must reference " last_gate)
+    if (expected_phase < 5)
+      for (id in tracked) if (done[id]) fail("implementation task " id " completed before plan approval")
+    if (expected_phase >= 5) {
+      count = 0
+      for (id in planned) {
+        count++
+        if (planned[id] ~ /\{\{/ || planned[id] == "") fail("unfinished plan title for task " id)
+        if (!(id in tracked) || tracked[id] != planned[id]) fail("plan/todo mismatch for task " id)
+        if (expected_phase == 6 && !done[id]) fail("implementation accepted with unfinished task " id)
+      }
+      if (!count) fail("approved plan has no tasks")
+      for (id in tracked) if (!(id in planned)) fail("todo task " id " missing from approved plan")
+    }
+  }
+' state.md gate-log.md plan.md todo.md)
+
+status=0
+while IFS= read -r record; do
+  case "$record" in
+    "FILE "*)
+      target=${record#FILE }
+      if [[ ! -f "$target" || ! -s "$target" ]]; then
+        echo "ERROR: missing or empty proof file: $target" >&2
+        status=1
+      fi ;;
+    "ERROR:"*) echo "$record" >&2; status=1 ;;
+  esac
+done <<< "$records"
+if [[ "$status" == 0 ]]; then
+  echo "OK: run records are consistent (remote proof links checked for syntax only)."
+fi
+exit "$status"

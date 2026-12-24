@@ -13,7 +13,7 @@ Kurdyuk Lite enforces a strict phase pipeline: every product goes through brains
 
 1. **Charter is the soul.** Every product gets a charter (constitution) before any code. The charter defines WHY, for WHOM, and WHAT MATTERS — not what to build, but what principles guide every decision. All subsequent artifacts (spec, plan, code) are checked against the charter.
 
-2. **Phases are non-negotiable.** The agent cannot skip phases or combine them. Brief before charter. Charter before spec. Spec before plan. Plan before code. Each phase produces a concrete artifact. Each transition requires a gate.
+2. **Phases are non-negotiable.** The agent cannot skip phases or combine them. Brief before charter. Charter before spec. Approved spec before baseline tests and CI. Approved plan before product implementation. Each phase produces a concrete artifact. Each transition requires a gate.
 
 3. **Artifacts over chat.** Decisions live in files, not in conversation history. A new session reads `state.md` and picks up where the last one left off. Chat is ephemeral; artifacts are permanent.
 
@@ -82,6 +82,6 @@ Lite is deliberately small. When the work gets bigger, here's what "bigger" look
 | ------------- | ---------------------------- | -------------------------------- |
 | Scope         | 3-7 tasks, 1-2 sessions      | 8+ tasks, multi-session          |
 | Key artifact  | Charter                      | Charter + design + validation    |
-| Research      | Single pass (in brief phase) | Deep (tech + market + synthesis) |
+| Research      | Evidence in `research.md` | Deep (tech + market + synthesis) |
 | Design        | Embedded in spec             | Separate phase + validation gate |
-| Orchestration | Single context               | Subagent per task                |
+| Orchestration | One implementation context plus independent document reviews | Subagent per task                |

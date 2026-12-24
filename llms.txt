@@ -1,6 +1,6 @@
 # Kurdyuk Lite
 
-> A charter-driven product-development framework for AI coding agents (Claude Code, Codex, Gemini, and any agent that reads a project instructions file). It replaces free-form chat with a strict six-phase pipeline — Brief → Charter → Spec → Plan → Implement → Final Review — where a numbered "Charter" (the product's constitution) is the central artifact that every decision is checked against. Bash + Markdown, MIT-licensed, zero dependencies.
+> A charter-driven product-development framework for AI coding agents (Claude Code, Codex, Gemini, and any agent that reads a project instructions file). It replaces free-form chat with a strict six-phase pipeline — Brief → Charter → Spec → Plan → Implement → Final Review — where a numbered "Charter" (the product's constitution) is the central artifact that every decision is checked against. MIT-licensed, with Markdown templates and local CLI tools.
 
 Kurdyuk Lite installs as a marked contract block inside a project's `CLAUDE.md`, plus a `.kurdyuk-lite/` working folder. The agent advances one gated phase at a time, resumes from files instead of chat memory (so work survives `/compact` and new sessions), and flags any choice that violates a charter principle as a blocker. It is built for solo developers and founders building a product largely with an AI agent who want control and a decision trail instead of drift and scope creep.
 
@@ -21,13 +21,15 @@ Kurdyuk Lite installs as a marked contract block inside a project's `CLAUDE.md`,
 - `~/.kurdyuk-lite/bin/kurdyuk-lite init .` injects the contract block + templates into the current repo (default target `CLAUDE.md`)
 - `~/.kurdyuk-lite/bin/kurdyuk-lite init . --agent codex|gemini|all` targets `AGENTS.md` / `GEMINI.md` for other agents
 - `~/.kurdyuk-lite/bin/kurdyuk-lite check .` reports drift (`UP TO DATE` when in sync)
+- `~/.kurdyuk-lite/bin/kurdyuk-lite check-run .kurdyuk-lite/runs/<slug>` checks the consistency of the run records.
 - One command (clone + init + verify + health): `curl -fsSL https://raw.githubusercontent.com/LARIkoz/kurdyuk-lite/main/bin/kurdyuk-install | bash -s -- --agent claude .`
 - [BOOTSTRAP.md](https://github.com/LARIkoz/kurdyuk-lite/blob/main/BOOTSTRAP.md): agent self-install runbook — paste one line into any agent (Claude Code, Codex, Gemini) and it picks the matching `--agent`, clones, injects the contract, verifies, and reports a health verdict
 
 ## Key concepts
 - Charter: a numbered constitution (P1..PN; order = priority, lower number wins on conflict). Every design and implementation decision is checked against it; a violation is a blocker, not a debate.
 - Phase gate: each of the six phases ends with an explicit user "OK" before the next begins. No skipping, no combining.
-- Single context: runs on Claude Code alone — no multi-agent orchestration, no extra CLI tools required.
+- Independent review: one agent implements, while a separate subagent or external model reviews each decision document before owner approval.
+- Research and verification: the brief links decisions to findings in `research.md`. Approved acceptance criteria drive baseline tests before planning and PR checks on GitHub. Deployment is scoped separately.
 - Artifacts over chat: project truth lives in `state.md` and `gate-log.md`, so a context loss never loses the thread.
 
 ## When to use

@@ -4,7 +4,7 @@
 
 ## Tasks
 
-<!-- Copy task names from plan.md. Mark progress here. -->
+<!-- Copy task IDs and names from plan.md. On completion append [proof](relative-file-or-https-url) to the checked task. -->
 
 - [ ] Task 1: {{task name}}
 - [ ] Task 2: {{task name}}

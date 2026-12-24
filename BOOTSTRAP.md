@@ -72,4 +72,4 @@ On a clean `UP TO DATE`, tell the user:
 
 Then read the contract block now in your instructions file and start **Phase 1 (Brainstorm + Research + Brief)**. The pipeline is strict — `Brief → Charter → Spec → Plan → Implement → Final Review`, each phase gated by an explicit user "OK". The Charter (Phase 2) is the product's constitution; every later decision is checked against it. Do not skip ahead.
 
-Kurdyuk Lite runs single-context — no extra CLI agents, no additional setup.
+One agent owns the run. Use a fresh subagent or authorized external reviewer for the decision documents before owner approval.

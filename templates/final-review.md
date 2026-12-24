@@ -31,6 +31,10 @@
 | FR-1        | AC-2 | PASS / FAIL | ...      |
 | FR-2        | AC-1 | PASS / FAIL | ...      |
 
+## Tested revision
+
+<!-- Link approved Spec revision, approved amendments, tested revision, and results for its criteria. For GitHub PRs record current revision and successful CI run before merge. For in-scope releases record delivery and post-release evidence when available. -->
+
 ## Open Issues
 
 <!-- Anything found during review that needs attention. -->

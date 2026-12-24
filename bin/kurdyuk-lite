@@ -27,7 +27,8 @@ usage() {
   echo ""
   echo "Commands:"
   echo "  init   Initialize (or update) a project with Kurdyuk Lite"
-  echo "  check  Show version and detect drift"
+  echo "  check  Show version and detect drift (nonzero on mismatch)"
+  echo "  check-run <run-dir>  Verify state, todo, and gate history"
   echo ""
   echo "  --agent  Which agent's instruction file to inject the contract into:"
   echo "           claude (default → CLAUDE.md) · codex/agents (→ AGENTS.md) ·"
@@ -57,24 +58,15 @@ ${MARKER_END}"
   if [ ! -f "$target_claude" ]; then
     # No CLAUDE.md — create with block
     echo "$block_content" > "$target_claude"
-    echo "  Created CLAUDE.md with framework contract"
+    echo "  Created ${target_claude##*/} with framework contract"
     return
   fi
 
-  # Check if markers exist
-  if grep -q "$MARKER_START" "$target_claude" && grep -q "$MARKER_END" "$target_claude"; then
-    # Validate exactly one pair of markers
-    local start_count end_count
-    start_count="$(grep -c "$MARKER_START" "$target_claude")"
-    end_count="$(grep -c "$MARKER_END" "$target_claude")"
-    if [ "$start_count" -ne 1 ] || [ "$end_count" -ne 1 ]; then
-      echo "  ERROR: Multiple marker pairs found in CLAUDE.md — manual cleanup needed"
-      exit 1
-    fi
-
+  if grep -q "$MARKER_START" "$target_claude"; then
     # Replace block between markers using head/tail split (BSD/GNU safe)
     local tmpfile
-    tmpfile="$(mktemp)"; _TMPFILE="$tmpfile"
+    tmpfile="$(mktemp "${target_claude}.tmp.XXXXXXXX")"; _TMPFILE="$tmpfile"
+    cp -p "$target_claude" "$tmpfile"
     local start_line end_line
     start_line="$(grep -n "$MARKER_START" "$target_claude" | head -1 | cut -d: -f1)"
     end_line="$(grep -n "$MARKER_END" "$target_claude" | tail -1 | cut -d: -f1)"
@@ -91,21 +83,22 @@ ${MARKER_END}"
     echo "$block_content" >> "$tmpfile"
     tail -n "+$((end_line + 1))" "$target_claude" >> "$tmpfile"
     mv "$tmpfile" "$target_claude"
-    echo "  Updated framework block in CLAUDE.md"
+    echo "  Updated framework block in ${target_claude##*/}"
   else
     # Append block at end
     echo "" >> "$target_claude"
     echo "$block_content" >> "$target_claude"
-    echo "  Appended framework block to existing CLAUDE.md"
+    echo "  Appended framework block to existing ${target_claude##*/}"
   fi
 }
 
 # INIT command
 cmd_init() {
-  local target_dir="." agent="claude"
+  local target_dir="." agent=""
   while [ $# -gt 0 ]; do
     case "$1" in
-      --agent) agent="${2:-}"; shift 2 ;;
+      --agent) [ -n "${2:-}" ] || { echo "ERROR: --agent needs a target" >&2; return 1; }; agent="$2"; shift 2 ;;
+      --agent=) echo "ERROR: --agent needs a target" >&2; return 1 ;;
       --agent=*) agent="${1#*=}"; shift ;;
       -*) echo "ERROR: unknown option: $1"; exit 1 ;;
       *) target_dir="$1"; shift ;;
@@ -116,6 +109,7 @@ cmd_init() {
   # The contract is plain Markdown; only the filename a given agent auto-loads differs.
   local files
   case "$agent" in
+    "")           files="" ;;
     claude)       files="CLAUDE.md" ;;
     codex|agents) files="AGENTS.md" ;;
     gemini)       files="GEMINI.md" ;;
@@ -127,7 +121,7 @@ cmd_init() {
     echo "ERROR: Directory does not exist: $target_dir"
     exit 1
   fi
-  target_dir="$(cd "$target_dir" && pwd)"
+  target_dir="$(cd -P "$target_dir" && pwd)"
 
   # Refuse to init the framework repo onto itself — would co-mingle the thin-wrapper
   # CLAUDE.md with an injected contract block (the exact two-doc drift v3 prevents).
@@ -137,6 +131,19 @@ cmd_init() {
     exit 1
   fi
 
+  # Reinitialize all previously managed agents at the same contract revision.
+  # Older installs only have the injected blocks, without the target list.
+  local previous="" f
+  if [ -f "$target_dir/.kurdyuk-lite/version" ]; then
+    previous="$(cut -s -d'|' -f4 "$target_dir/.kurdyuk-lite/version")"
+    for f in CLAUDE.md AGENTS.md GEMINI.md; do
+      if [[ " $previous " == *" $f "* ]] ||
+         { [ -z "$previous" ] && [ -f "$target_dir/$f" ] && grep -qF "$MARKER_START" "$target_dir/$f"; }; then
+        [[ " $files " == *" $f "* ]] || files="${files:+$files }$f"
+      fi
+    done
+  fi
+  files="${files:-CLAUDE.md}"
   echo "Kurdyuk Lite init → $target_dir"
 
   # Check source
@@ -155,22 +162,43 @@ cmd_init() {
     *CLAUDE.md*) command -v claude &>/dev/null || echo "  note: 'claude' CLI not found — install Claude Code, or point another agent at CLAUDE-contract.md" ;;
   esac
 
+  # Validate every input before changing even the first agent file in --agent all.
+  local f path start_count end_count first_marker doc
+  for f in $files; do
+    path="$target_dir/$f"
+    if [ -e "$path" ] && [ ! -f "$path" ]; then
+      echo "ERROR: agent instructions path is not a file: $path" >&2
+      return 1
+    fi
+    [ -f "$path" ] || continue
+    start_count="$(grep -cF "$MARKER_START" "$path" || true)"
+    end_count="$(grep -cF "$MARKER_END" "$path" || true)"
+    if [ "$start_count" = 0 ] && [ "$end_count" = 0 ]; then continue; fi
+    first_marker="$(awk '/<!-- KURDYUK-LITE-(START|END)/ {print; exit}' "$path")"
+    if [ "$start_count" != 1 ] || [ "$end_count" != 1 ] || [[ "$first_marker" != "$MARKER_START"* ]]; then
+      echo "ERROR: malformed Kurdyuk Lite markers in $path" >&2
+      return 1
+    fi
+  done
+  for doc in state gate-log research brief charter spec plan todo final-review; do
+    if [ ! -s "$SOURCE_DIR/templates/$doc.md" ]; then
+      echo "ERROR: missing framework template $doc.md" >&2
+      return 1
+    fi
+  done
+
   # Create .kurdyuk-lite structure
   mkdir -p "$target_dir/.kurdyuk-lite/templates"
   mkdir -p "$target_dir/.kurdyuk-lite/runs"
   echo "  Created .kurdyuk-lite/ structure"
 
   # Copy templates (source: repo-root templates/ → target: .kurdyuk-lite/templates/)
-  if [ -d "$SOURCE_DIR/templates" ] && [ "$(ls -A "$SOURCE_DIR/templates" 2>/dev/null)" ]; then
-    cp -r "$SOURCE_DIR/templates/"* "$target_dir/.kurdyuk-lite/templates/" || echo "  WARN: Template copy failed"
-    echo "  Copied templates"
-  else
-    echo "  No templates found in source"
-  fi
+  cp "$SOURCE_DIR"/templates/*.md "$target_dir/.kurdyuk-lite/templates/"
+  echo "  Copied templates"
 
   # Copy onboarding docs so the documented "paste STARTER-PROMPT.md" step resolves post-init
   for doc in README.md STARTER-PROMPT.md; do
-    [ -f "$SOURCE_DIR/.kurdyuk-lite/$doc" ] && cp "$SOURCE_DIR/.kurdyuk-lite/$doc" "$target_dir/.kurdyuk-lite/$doc"
+    cp "$SOURCE_DIR/.kurdyuk-lite/$doc" "$target_dir/.kurdyuk-lite/$doc"
   done
   echo "  Copied onboarding docs (README, STARTER-PROMPT)"
 
@@ -179,7 +207,7 @@ cmd_init() {
   contract="$(cat "$SOURCE_DIR/CLAUDE-contract.md")"
   for f in $files; do
     if [ -f "$target_dir/$f" ]; then
-      backup="$target_dir/.kurdyuk-lite/$f.bak.$(date +%Y%m%d_%H%M%S)"
+      backup="$(mktemp "$target_dir/.kurdyuk-lite/$f.bak.XXXXXXXX")"
       cp "$target_dir/$f" "$backup"
       echo "  Backed up $f → $(basename "$backup")"
     fi
@@ -189,7 +217,7 @@ cmd_init() {
   # Write version file
   local contract_hash
   contract_hash="$(file_hash "$SOURCE_DIR/CLAUDE-contract.md")"
-  echo "${version}|sha256:${contract_hash}|$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$target_dir/.kurdyuk-lite/version"
+  echo "${version}|sha256:${contract_hash}|$(date -u +%Y-%m-%dT%H:%M:%SZ)|$files" > "$target_dir/.kurdyuk-lite/version"
   echo "  Version: $version (hash: ${contract_hash:0:12}...)"
 
   # Update .gitignore (idempotent)
@@ -197,7 +225,16 @@ cmd_init() {
   if [ ! -f "$gitignore" ]; then
     touch "$gitignore"
   fi
-  grep -qxF ".kurdyuk-lite/runs/" "$gitignore" || echo ".kurdyuk-lite/runs/" >> "$gitignore"
+  if grep -qxF ".kurdyuk-lite/runs/" "$gitignore"; then
+    echo "  Keeping existing private runs. To share a reviewed document, explicitly git add -f -- its exact path."
+  elif ! grep -qxF "/.kurdyuk-lite/runs/*/*" "$gitignore"; then
+    # Only named review artifacts in new projects are visible to ordinary Git staging.
+    # Existing project-wide exclusions remain in effect.
+    printf '\n/.kurdyuk-lite/runs/*/*\n' >> "$gitignore"
+    for doc in research brief charter spec plan final-review; do
+      printf '!/.kurdyuk-lite/runs/*/%s.md\n' "$doc" >> "$gitignore"
+    done
+  fi
   grep -qxF ".kurdyuk-lite/*.bak.*" "$gitignore" || echo ".kurdyuk-lite/*.bak.*" >> "$gitignore"
   echo "  Updated .gitignore"
 
@@ -215,7 +252,7 @@ cmd_check() {
     echo "ERROR: Directory does not exist: $target_dir"
     exit 1
   fi
-  target_dir="$(cd "$target_dir" && pwd)"
+  target_dir="$(cd -P "$target_dir" && pwd)"
 
   local version_file="$target_dir/.kurdyuk-lite/version"
   if [ ! -f "$version_file" ]; then
@@ -236,7 +273,7 @@ cmd_check() {
   # Check source + verify the injected contract block in each agent instruction file
   if [ ! -f "$SOURCE_DIR/CLAUDE-contract.md" ]; then
     echo "  Source: not available (framework repo not found) — cannot verify block integrity"
-    return
+    return 1
   fi
 
   local source_version source_hash
@@ -247,9 +284,22 @@ cmd_check() {
 
   # The contract may live in any agent file init supports (CLAUDE.md / AGENTS.md / GEMINI.md).
   # Verify the block actually present there, not just the stored hash.
-  local af path sc ec found="no" worst="UP TO DATE"
+  local af path sc ec expected found="no" worst="UP TO DATE"
+  local artifact
+  for artifact in templates/{state,gate-log,research,brief,charter,spec,plan,todo,final-review}.md README.md STARTER-PROMPT.md; do
+    if [ ! -f "$target_dir/.kurdyuk-lite/$artifact" ] || [ ! -s "$target_dir/.kurdyuk-lite/$artifact" ]; then
+      echo "  $artifact: BROKEN — installed file is missing or empty"
+      worst="BROKEN"
+    fi
+  done
+  expected="$(printf '%s\n' "$installed" | cut -s -d'|' -f4)"
   for af in CLAUDE.md AGENTS.md GEMINI.md; do
     path="$target_dir/$af"
+    if [[ " $expected " == *" $af "* ]] && { [ ! -f "$path" ] || ! grep -qF "$MARKER_START" "$path"; }; then
+      echo "  $af: BROKEN — expected contract block is missing"
+      worst="BROKEN"
+      continue
+    fi
     [ -f "$path" ] || continue
     sc="$(grep -c "$MARKER_START" "$path" || true)"
     ec="$(grep -c "$MARKER_END" "$path" || true)"
@@ -258,7 +308,7 @@ cmd_check() {
     if [ "$sc" != "1" ] || [ "$ec" != "1" ]; then
       echo "  $af: BROKEN — multiple or malformed marker pairs"
       worst="BROKEN"
-    elif diff -q -b -B \
+    elif grep -qxF "$MARKER_START $source_version -->" "$path" && diff -q \
         <(awk '/<!-- KURDYUK-LITE-START/{flag=1;next} /<!-- KURDYUK-LITE-END -->/{flag=0} flag' "$path") \
         "$SOURCE_DIR/CLAUDE-contract.md" >/dev/null 2>&1; then
       echo "  $af: up to date"
@@ -267,19 +317,24 @@ cmd_check() {
       [ "$worst" = "UP TO DATE" ] && worst="UPDATE AVAILABLE"
     else
       echo "  $af: LOCAL EDIT — block changed since init"
-      worst="LOCAL EDIT"
+      [ "$worst" = "BROKEN" ] || worst="LOCAL EDIT"
     fi
   done
 
   if [ "$found" = "no" ]; then
     echo "  Status: BROKEN — no contract block in CLAUDE.md / AGENTS.md / GEMINI.md. Run 'kurdyuk-lite init $target_dir'"
   elif [ "$worst" = "UP TO DATE" ]; then
-    echo "  Status: UP TO DATE — contract block matches the framework"
+    if [ "$installed_version" = "$source_version" ] && [ "$installed_hash" = "$source_hash" ]; then
+      echo "  Status: UP TO DATE — contract block matches the framework"
+      return 0
+    fi
+    echo "  Status: UPDATE AVAILABLE — installed metadata differs from source"
   elif [ "$worst" = "UPDATE AVAILABLE" ]; then
     echo "  Status: UPDATE AVAILABLE — run 'kurdyuk-lite init $target_dir' to sync"
   else
     echo "  Status: $worst — run 'kurdyuk-lite init $target_dir' to restore or sync"
   fi
+  return 1
 }
 
 # Main
@@ -293,6 +348,10 @@ case "${1:-}" in
   check)
     shift
     cmd_check "${1:-}"
+    ;;
+  check-run)
+    shift
+    exec "$SOURCE_DIR/bin/kurdyuk-run-check" "$@"
     ;;
   -h|--help|"")
     usage

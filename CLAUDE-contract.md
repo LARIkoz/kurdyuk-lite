@@ -12,7 +12,7 @@ Pipeline: **Brainstorm+Research+Brief → Charter → Spec → Plan → Implemen
 
 ## Main Rules
 
-1. **Read `state.md` first** when entering a session. If the run folder `.kurdyuk-lite/runs/<project-slug>/` does not exist — create it by copying the 8 phase templates from `.kurdyuk-lite/templates/` (state, gate-log, brief, charter, spec, plan, todo, final-review) and substituting `{{PROJECT_NAME}}`, then read the generated `state.md`.
+1. **Read `state.md` first** when entering a session. If the run folder `.kurdyuk-lite/runs/<project-slug>/` does not exist — create it by copying the 9 phase templates from `.kurdyuk-lite/templates/` (state, gate-log, research, brief, charter, spec, plan, todo, final-review) and substituting `{{PROJECT_NAME}}`, then read the generated `state.md`.
 2. **Follow the pipeline strictly.** No skipping phases. No combining phases. No starting the next phase before the current one's gate is passed.
 3. Every phase transition requires a user-facing gate (explicit "OK" from user).
 4. `charter.md` is the product's constitution. When unsure what to do, facing a trade-off, or have a question — check the charter first, not last. Every design and implementation decision is checked against it. If a solution violates a charter rule — flag it as a blocker.
@@ -21,6 +21,21 @@ Pipeline: **Brainstorm+Research+Brief → Charter → Spec → Plan → Implemen
 7. If scope materially changes — stop, update base files explicitly. No silent pivots.
 8. Do not create decorative docs outside the established file contract.
 
+## Independent review
+
+Before presenting Research, Brief, Charter, Spec, Plan or Final Review for approval, give the exact draft and its inputs to a fresh subagent or an authorized external reviewer. Review Research before relying on it in Brief. One owner gate covers both. At approval, preserve a retrievable snapshot of the Spec and each amendment (commit or retained artifact with a content hash). Provide these and the tested revision for Final Review.
+
+| Draft | Question the reviewer must answer |
+| --- | --- |
+| Research | Does each decision-driving conclusion follow from its source or experiment? |
+| Brief | Which assumption is presented as a fact? |
+| Charter | Which principles conflict, and is their precedence clear? |
+| Spec | What incorrect implementation could pass these criteria? |
+| Plan | Which acceptance criterion lacks a task or a check? |
+| Final Review | Does the evidence from the tested revision satisfy the originally approved Spec and any explicitly approved amendments? |
+
+Record reviewer identity, reviewed revision (commit or content hash), findings and their disposition in the gate log. Resolve blockers and have material changes reviewed before asking for approval. Record missing independent review as BLOCKED. For remote review or CI, supply the exact reviewed inputs through a scoped artifact or explicitly staged files. Check their visibility from the review environment.
+
 ## Phase Pipeline
 
 ### Phase 1: Brainstorm + Research + Brief
@@ -28,8 +43,9 @@ Pipeline: **Brainstorm+Research+Brief → Charter → Spec → Plan → Implemen
 **Goal:** Understand the idea, explore the space, produce a clear brief.
 
 1. Brainstorm with the user — divergent thinking, generate angles.
-2. Research — market, competitors, technical feasibility, user needs.
-3. Converge into `brief.md`.
+2. In `research.md`, give each finding a stable heading. Record the question, source or reproducible experiment, result, conflicting evidence and remaining uncertainty.
+   Where relevant and feasible, compare how competitors or existing alternatives handle the user’s task and check whether the existing or proposed stack supports the critical scenario. If a decision depends on evidence you cannot obtain, record the open question in the Brief.
+3. In `brief.md`, link each decision-driving conclusion to its specific finding. Label unsupported propositions as hypotheses.
 
 **brief.md must contain:** one-sentence product definition · who (persona) · problem solved · market context · hypotheses · what's NOT in scope.
 
@@ -47,7 +63,7 @@ Pipeline: **Brainstorm+Research+Brief → Charter → Spec → Plan → Implemen
 
 **Charter is used by:** the agent (checks every decision against P-numbers, flags "violates P3") · sub-agents (receive charter in prompt) · review (each principle → pass/fail) · scope discussions (check against principles).
 
-Writing rules for the charter: no heuristics, no HOW, max 3 sentences per principle, each must be testable. See the framework's `charter-for-charter.md`.
+Writing rules for the charter: no heuristics, no HOW, max 3 sentences per principle, each must be testable. The framework source repository includes `charter-for-charter.md` for examples.
 
 **Gate:** Show charter to user → wait for "charter OK".
 
@@ -55,17 +71,23 @@ Writing rules for the charter: no heuristics, no HOW, max 3 sentences per princi
 
 **Goal:** Translate charter principles into concrete requirements.
 
-Functional requirements · non-functional requirements · acceptance criteria per requirement · user flows in human language · edge cases.
+Functional requirements · non-functional requirements · stable acceptance criterion IDs per requirement · user flows in human language · edge cases.
 
 **spec.md must contain:** functional requirements with acceptance criteria · non-functional requirements · user flows · edge cases and error handling · data model / API shape (if applicable).
 
 **Gate:** Show spec to user → wait for "spec OK".
 
-### Phase 4: Plan
+### Phase 4 entry after Spec approval: establish the test baseline
+
+Before planning implementation, use the approved criterion IDs to write tests for new behavior and edge cases. Establish a working test runner first, including in new projects. Run the tests against the original implementation and record the base revision, command, expected failure and observed result in the Plan. Count a failure only when it demonstrates the missing behavior. Repair setup errors and rerun. Record already-passing criteria and retain the regression checks. Choose unit tests for isolated behavior, integration tests for boundaries and end-to-end checks for user journeys. For a criterion requiring human observation, specify the procedure and observable result.
+
+For GitHub projects, wire these checks into the existing pull-request CI or add a GitHub Actions workflow for the project's actual stack. Use version-controlled build inputs. A local lockfile alone does not justify installing packages in CI or worktree setup. Verify that the PR workflow discovers the new tests. The expected baseline failure is allowed until implementation. Before merge, require the applicable jobs to execute and pass on the current PR head or its test merge. Recheck after each update. Record the tested revision and run link in the PR or gate log so recording proof does not invalidate the tested commit. If delivery is in scope, define artifact, destination, trigger and post-release verification in the Plan.
+
+### Phase 4 output: Plan
 
 **Goal:** Break spec into implementable tasks.
 
-Each task: Goal / Files / Constraints / Done-when. Estimate effort. Order by dependencies. Fill `todo.md` as execution surface.
+Each task: Goal / Files / Constraints / Done-when. Estimate effort. Order by dependencies. Map each task to criterion IDs and the checks it must make or keep green. Fill `todo.md` as execution surface.
 
 **Readiness gate:** if plan has 8+ tasks → flag that the work has outgrown Lite; suggest splitting it or moving to a heavier process.
 
@@ -80,7 +102,7 @@ Each task: Goal / Files / Constraints / Done-when. Estimate effort. Order by dep
 - If implementation contradicts charter → STOP, flag as blocker.
 - If scope changes → STOP, update base files, get user OK.
 - Smallest clean diff. No unnecessary abstractions.
-- Run typecheck/tests/lint continuously. Red → stop and report, not fake completion.
+- Run typecheck, tests and lint continuously. While implementing, track expected baseline failures against their tasks. Stop on unexpected failures or regressions. All applicable checks must pass at implementation approval.
 
 **Gate (internal readiness):** before handing to the user, confirm — every `todo.md` task marked done has linked verification proof · typecheck/tests/lint are green · no open charter-violation blocker. Then the user reviews the result.
 
@@ -103,9 +125,9 @@ Each task: Goal / Files / Constraints / Done-when. Estimate effort. Order by dep
 | → Implement done    | Internal + User | All tasks verified + user review |
 | → Final Review done | User            | Accepts verdict                  |
 
-At every gate: update `state.md`, append to `gate-log.md`.
+At each decision, append a numbered gate entry and update the latest gate ID and phase in `state.md`. Use a NOTE referencing the replaced decision when a later decision supersedes it without advancing the phase. Run `kurdyuk-lite check-run <run-dir>` (or `~/.kurdyuk-lite/bin/kurdyuk-lite check-run <run-dir>` with the default bootstrap install) on resume and after each update. It checks bookkeeping for state, gates and tasks. Resolve disagreements against the recorded owner decision before continuing. For legacy records, reconcile the original evidence before adopting the structured format. Never invent historical approvals.
 
-**When a gate is rejected:** stay in the current phase. Revise the artifact against the user's objection, log a `REVISE` (or `BLOCKED`) row in `gate-log.md` with the reason, and re-present for the same gate. Do not advance. Do not silently rewrite a prior phase's artifact — if the rejection forces a change upstream, surface it first.
+**When a gate is rejected:** stay in the current phase. Revise the artifact against the user's objection, append a numbered `REVISE` (or `BLOCKED`) entry in `gate-log.md` with the reason, and re-present for the same gate. Do not advance. Do not silently rewrite a prior phase's artifact — if the rejection forces a change upstream, surface it first.
 
 ## Checkpoint Messages
 
@@ -119,6 +141,8 @@ At each gate, communicate the substance — not the files:
 Do NOT narrate internal bookkeeping ("I updated state.md and gate-log.md").
 
 ## Session Continuity
+
+A review-only checkout may contain just the assigned documents. Review their exact revisions and inputs without changing the run. To resume execution when the run directory exists but its private records are missing, retrieve the current state, gate log, todo and referenced proof from the owning checkout. Check them before continuing. Generating fresh records here would discard the approval history.
 
 Resume from files, not chat memory:
 
@@ -144,6 +168,7 @@ If a run-tracking hook is installed it helps locate the active run, but it is **
         └── <project-slug>/
             ├── state.md
             ├── gate-log.md
+            ├── research.md
             ├── brief.md
             ├── charter.md
             ├── spec.md
