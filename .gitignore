@@ -23,6 +23,7 @@ memory/
 research/
 reddit_runs/
 x_web_runs/
+youtube_runs/
 backups/
 tasks/
 scripts/
@@ -35,6 +36,8 @@ scripts/
 
 # Local Claude / editor state
 .claude/
+.mcp.json
+.mimocode/
 .vscode/
 *.code-workspace
 
