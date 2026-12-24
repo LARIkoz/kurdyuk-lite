@@ -6,20 +6,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+## [3.4.2] - 2026-12-24
 
-- `reference/grill-me.md` — optional, opt-in **pre-gate convergence** technique (primary slot: before the Charter gate; optional before the Brief gate). A one-question-at-a-time, depth-first interview that resolves open decision branches before a gate — the convergent counterpart to the discovery toolkit's divergent Phase-1 aids. Rewritten from `mattpocock/skills`; not copied into target projects by `init`; contract and hash unchanged. Indexed in `reference/examples.md`.
+First published 3.4 version; 3.4.0 and 3.4.1 below were not released separately.
 
-## 3.4.1 - 2026-11-19
+### Changed
+
+- Final Review in the contract now asks for the tested revision, its passing CI run and, when delivery is in scope, delivery and post-release evidence. The template already had the section.
+- The contract section between Spec and Plan is named after what it covers: test baseline, CI and delivery.
+- CI uses `actions/checkout@v7`; v4 targets the deprecated Node.js 20.
+
+### Fixed
+
+- `SECURITY.md` said there are no network calls; `kurdyuk-install` clones or updates this repository.
+- `concept.md`, `CONTRIBUTING.md`, the issue template and the pull request template described the Claude-only, pre-3.4 state.
+
+## [3.4.1] - 2026-11-19
+
+### Changed
 
 - Phase 1 research now considers competing solutions and technical feasibility when the findings can inform the Brief.
 
-## 3.4.0 - 2026-11-18
+## [3.4.0] - 2026-11-18
 
-- Added a research template for decision evidence and independent review of each decision document.
+### Added
+
+- `templates/research.md` for decision evidence, and independent review of each decision document.
 - Approved specifications now drive baseline tests and GitHub PR checks before implementation planning. Deployment criteria apply when delivery is in scope.
-- Added `kurdyuk-lite check-run <run-dir>` for state, gate-log and task consistency. Existing runs can be migrated explicitly.
+- `kurdyuk-lite check-run <run-dir>` for state, gate-log and task consistency. Existing runs can be migrated explicitly.
+- `reference/grill-me.md` — optional, opt-in **pre-gate convergence** technique (primary slot: before the Charter gate; optional before the Brief gate). A one-question-at-a-time, depth-first interview that resolves open decision branches before a gate — the convergent counterpart to the discovery toolkit's divergent Phase-1 aids. Rewritten from `mattpocock/skills`; not copied into target projects by `init`. Indexed in `reference/examples.md`.
+
+### Changed
+
 - Reinitialization retains previously managed agents. Installation checks detect missing templates and onboarding files. The run checker ignores Markdown code examples and flags an unreconciled legacy decision table.
+- `kurdyuk-lite check` exits nonzero when the installation differs from the framework, and `kurdyuk-install` stops when it cannot update its clone.
 
 ## [3.3.1] - 2026-06-20
 
@@ -112,6 +132,9 @@ Charter-based framework.
 
 - Replaced the v2 "Review Cycle + Readiness" model with the charter-driven pipeline.
 
+[3.4.2]: https://github.com/LARIkoz/kurdyuk-lite/commits/main
+[3.4.1]: https://github.com/LARIkoz/kurdyuk-lite/commits/main
+[3.4.0]: https://github.com/LARIkoz/kurdyuk-lite/commits/main
 [3.3.1]: https://github.com/LARIkoz/kurdyuk-lite/releases/tag/v3.3.1
 [3.3.0]: https://github.com/LARIkoz/kurdyuk-lite/releases/tag/v3.3.0
 [3.2.0]: https://github.com/LARIkoz/kurdyuk-lite/releases/tag/v3.2.0

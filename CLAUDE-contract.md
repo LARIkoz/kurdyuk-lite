@@ -77,7 +77,7 @@ Functional requirements · non-functional requirements · stable acceptance crit
 
 **Gate:** Show spec to user → wait for "spec OK".
 
-### Phase 4 entry after Spec approval: establish the test baseline
+### Phase 4 entry after Spec approval: test baseline, CI and delivery
 
 Before planning implementation, use the approved criterion IDs to write tests for new behavior and edge cases. Establish a working test runner first, including in new projects. Run the tests against the original implementation and record the base revision, command, expected failure and observed result in the Plan. Count a failure only when it demonstrates the missing behavior. Repair setup errors and rerun. Record already-passing criteria and retain the regression checks. Choose unit tests for isolated behavior, integration tests for boundaries and end-to-end checks for user journeys. For a criterion requiring human observation, specify the procedure and observable result.
 
@@ -110,7 +110,7 @@ Each task: Goal / Files / Constraints / Done-when. Estimate effort. Order by dep
 
 **Goal:** Verify implementation matches spec and respects charter.
 
-**Write `final-review.md`:** verdict (`go` | `revise` | `no-go`) · charter compliance (each principle → pass/fail) · spec compliance (each AC → pass/fail) · open issues · deferred items.
+**Write `final-review.md`:** verdict (`go` | `revise` | `no-go`) · charter compliance (each principle → pass/fail) · spec compliance (each AC → pass/fail) · tested revision, with its passing CI run for GitHub projects · delivery and post-release evidence when delivery is in scope · open issues · deferred items.
 
 **Gate:** User accepts verdict.
 
